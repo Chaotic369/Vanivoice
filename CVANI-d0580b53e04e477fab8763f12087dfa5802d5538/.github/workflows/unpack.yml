@@ -1,0 +1,44 @@
+name: Unpack project zip
+
+on:
+  push:
+    branches: [main]
+    paths: ['*.zip']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  actions: write
+
+jobs:
+  unpack:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Unzip, commit and start the build
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          ZIP=$(find . -maxdepth 1 -name '*.zip' | head -n 1)
+          [ -n "$ZIP" ] || { echo "::error::No zip in repo root"; exit 1; }
+          OUT="$RUNNER_TEMP/unpacked"
+          unzip -q "$ZIP" -d "$OUT"
+          MANIFEST=$(find "$OUT" -path '*/app/src/main/AndroidManifest.xml' | awk '{print length, $0}' | sort -n | head -n 1 | cut -d' ' -f2-)
+          [ -n "$MANIFEST" ] || { echo "::error::No app/src/main/AndroidManifest.xml in zip"; exit 1; }
+          SRC=${MANIFEST%/app/src/main/AndroidManifest.xml}
+          find "$SRC" -type d -name .github -prune -exec rm -rf {} +
+          cp -a "$SRC"/. ./
+          rm "$ZIP"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A -f
+          git commit -m "Unpack project zip"
+          git push
+          if [ -f .github/workflows/build-apk.yml ]; then
+            gh workflow run build-apk.yml --ref "$GITHUB_REF_NAME"
+          elif [ -f .github/workflows/build.yml ]; then
+            gh workflow run build.yml --ref "$GITHUB_REF_NAME"
+          else
+            echo "Unpacked. No build workflow in repo, add build.yml to build."
+          fi

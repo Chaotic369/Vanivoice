@@ -1,0 +1,263 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Vani files</title>
+<!-- Vani file overlay. A half-screen sheet that shows file work live. Native pushes fm.ev(name,data); this page asks the phone through N.* (see FileManagerOverlay.kt).
+     Opened in a desktop browser (no N) it runs on a small fake storage so the look can be edited. -->
+<style>
+:root{--bg:#fff;--ink:#111827;--mu:rgba(17,24,39,.55);--ln:rgba(17,24,39,.09);--cd:rgba(17,24,39,.05);--ac:#18181b;--acs:rgba(24,24,27,.13);--r:20px;--op:.96;--fs:14.5px}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+[hidden]{display:none!important}
+html,body{height:100%;margin:0;background:transparent;overflow:hidden}
+body{font:var(--fs)/1.35 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:var(--ink);-webkit-user-select:none;user-select:none}
+button,input{font:inherit;color:inherit;background:none;border:0;padding:0}button{cursor:pointer}
+:focus-visible{outline:2px solid var(--ac);outline-offset:1px}
+svg{width:22px;height:22px;display:block}
+#bd{position:fixed;inset:0;background:rgba(0,0,0,.34);animation:fade .16s ease-out}
+#sh{position:fixed;left:50%;bottom:0;width:min(100%,520px);height:min(54vh,540px);transform:translateX(-50%);display:flex;flex-direction:column;overflow:hidden;
+ background:var(--bgc,var(--bg));border-radius:var(--r) var(--r) 0 0;box-shadow:0 -10px 40px rgba(0,0,0,.28);animation:up .2s cubic-bezier(.2,.8,.2,1)}
+.outline #sh{border:1px solid var(--ln);border-bottom:0}
+.bye #sh{animation:down .16s ease-in forwards}.bye #bd{animation:fade .16s ease-in reverse forwards}
+@keyframes up{from{transform:translate(-50%,40px);opacity:0}}
+@keyframes down{to{transform:translate(-50%,40px);opacity:0}}
+@keyframes fade{from{opacity:0}}
+#top{padding:8px 8px 0;flex:none}
+.r1{display:flex;align-items:center;gap:2px}
+.ib{width:38px;height:38px;display:grid;place-items:center;border-radius:12px;color:var(--mu);flex:none}
+.ib svg{width:20px;height:20px}
+.ib:active,.ib.on{background:var(--cd);color:var(--ink)}.ib.on{color:var(--ac)}
+#addr{flex:1;min-width:0;height:38px;border-radius:12px;background:var(--cd);padding:0 12px;font:12.5px ui-monospace,Menlo,monospace;text-overflow:ellipsis;-webkit-user-select:text;user-select:text}
+#addr:focus{outline:2px solid var(--ac);outline-offset:-2px}
+#busy{height:2px;margin:6px 0 0;background:transparent;overflow:hidden;position:relative}
+.work #busy::after{content:"";position:absolute;inset:0 auto 0 0;width:32%;background:var(--ac);border-radius:2px;animation:slide 1s ease-in-out infinite}
+@keyframes slide{from{left:-32%}to{left:100%}}
+#sbar{padding:6px 0 2px}
+#q{width:100%;height:36px;background:var(--cd);border-radius:12px;padding:0 12px;-webkit-user-select:text;user-select:text}
+#q:focus{outline:2px solid var(--ac);outline-offset:-2px}
+#pin{display:flex;align-items:center;height:36px;padding:0 6px 0 12px;color:var(--mu);font-size:13px}#pin span{flex:1}
+#tools{display:flex;justify-content:space-between;padding:4px 0 2px}
+#tools button{flex:1;height:38px;display:grid;place-items:center;color:var(--mu);border-radius:10px}
+#tools button svg{width:19px;height:19px}
+#tools button:active{background:var(--cd)}#tools button:disabled{opacity:.28}
+#tools #n{flex:none;min-width:34px;font-size:12px;color:var(--ac);align-self:center;padding:0 4px}
+#tree{list-style:none;margin:0;padding:2px 6px 14px;flex:1;overflow:auto;overscroll-behavior:contain}
+.r{display:flex;align-items:center;gap:8px;min-height:40px;padding-right:4px;border-radius:10px;cursor:pointer;transition:opacity .2s,transform .2s}
+.r:active{background:var(--cd)}.r.on{background:var(--acs)}
+.r.new{animation:flash 2.4s ease-out}
+.r.out{opacity:0;transform:translateX(18px)}
+@keyframes flash{0%,40%{background:var(--acs);box-shadow:inset 3px 0 var(--ac)}100%{background:transparent;box-shadow:inset 3px 0 transparent}}
+.ck{width:19px;height:19px;border:1.5px solid var(--mu);border-radius:6px;display:grid;place-items:center;flex:none}
+.r.on .ck{background:var(--ac);border-color:var(--ac);color:var(--bg)}.ck svg{width:14px;height:14px}
+.cv{width:14px;flex:none;color:var(--mu);transition:transform .12s}.cv svg{width:14px;height:14px}.cv.o{transform:rotate(90deg)}
+.fi{width:24px;height:24px;flex:none;color:var(--mu)}
+.ft{flex:none;width:24px;height:24px;border-radius:6px;border:1.5px solid var(--c);color:var(--c);font:700 8px/21px ui-monospace,monospace;text-align:center;font-style:normal;overflow:hidden}
+.nm{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.nm small{display:block;font-size:11px;color:var(--mu);overflow:hidden;text-overflow:ellipsis}
+mark{background:var(--acs);color:inherit;border-radius:3px;box-shadow:0 0 0 1px var(--acs)}
+.go{width:32px;height:32px;display:grid;place-items:center;color:var(--mu);border-radius:10px;flex:none}.go svg{width:17px;height:17px}.go:active{background:var(--cd);color:var(--ac)}
+.empty{padding:30px 20px;text-align:center;color:var(--mu);cursor:default}
+#clip{display:flex;align-items:center;gap:6px;margin:0 8px 6px;padding:4px 4px 4px 12px;background:var(--cd);border-radius:12px;font-size:13px;flex:none}
+#clip span{flex:1}#clip .p{background:var(--ac);color:var(--bg);font-weight:600;border-radius:9px;padding:6px 12px}
+#toast{position:absolute;left:10px;right:10px;bottom:10px;background:var(--ink);color:var(--bg);border-radius:12px;padding:9px 12px;display:flex;gap:10px;align-items:center;font-size:13px;box-shadow:0 6px 22px rgba(0,0,0,.28);animation:fade .15s}
+#toast span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#toast button{font-weight:700;color:inherit;opacity:.85}
+#dl{position:absolute;inset:0;background:rgba(0,0,0,.28);display:flex;align-items:flex-start;padding:54px 10px 0}
+#card{width:100%;background:var(--bg);border-radius:16px;padding:14px;box-shadow:0 10px 36px rgba(0,0,0,.3)}
+#card h2{font-size:15px;margin:0 0 2px}#card p{margin:0 0 10px;color:var(--mu);font-size:12px;overflow-wrap:anywhere}
+#card input{width:100%;height:42px;background:var(--cd);border-radius:11px;padding:0 12px;-webkit-user-select:text;user-select:text}
+#card input:focus{outline:2px solid var(--ac);outline-offset:-2px}
+.btns{display:flex;gap:8px;margin-top:10px}.btn{flex:1;height:40px;border-radius:11px;background:var(--cd);font-weight:600}.btn.pri{background:var(--ac);color:var(--bg)}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style></head><body>
+<div id="bd"></div>
+<section id="sh" aria-label="Files">
+ <header id="top">
+  <div class="r1">
+   <button class="ib" data-a="up" data-i="up" aria-label="Up one folder"></button>
+   <input id="addr" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="Path">
+   <button class="ib" id="bs" data-a="search" data-i="search" aria-label="Search"></button>
+   <button class="ib" id="be" data-a="edit" data-i="pen" aria-label="Select"></button>
+   <button class="ib" data-a="close" data-i="x" aria-label="Close"></button>
+  </div>
+  <div id="busy"></div>
+  <div id="sbar" hidden><input id="q" placeholder="Search this folder" autocomplete="off" autocapitalize="off"></div>
+  <div id="pin" hidden><span></span><button class="ib" data-a="unpin" data-i="x" aria-label="Clear results"></button></div>
+  <div id="tools" hidden>
+   <button data-a="all" data-i="all" aria-label="Select all"></button>
+   <button data-a="copy" data-i="copy" aria-label="Copy"></button>
+   <button data-a="move" data-i="move" aria-label="Move"></button>
+   <button data-a="paste" data-i="paste" aria-label="Paste"></button>
+   <button data-a="share" data-i="share" aria-label="Share"></button>
+   <button data-a="ren" data-i="ren" aria-label="Rename"></button>
+   <button data-a="del" data-i="trash" aria-label="Delete"></button>
+   <button data-a="add" data-i="plus" aria-label="New"></button>
+   <b id="n"></b>
+  </div>
+ </header>
+ <ul id="tree"></ul>
+ <div id="clip" hidden><span></span><button class="p" data-a="paste">Paste here</button><button class="ib" data-a="cancel" data-i="x" aria-label="Cancel"></button></div>
+ <div id="toast" hidden></div>
+ <div id="dl" hidden><div id="card"></div></div>
+</section>
+
+<script>
+(function(){
+const $=s=>document.querySelector(s),B=document.body;
+const sv=p=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">${p}</svg>`;
+const I={up:sv('<path d="M9 14 4 9l5-5M4 9h10a6 6 0 0 1 6 6v4"/>'),search:sv('<circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/>'),pen:sv('<path d="M4 20h4L19 9l-4-4L4 16z"/>'),x:sv('<path d="M6 6l12 12M18 6 6 18"/>'),
+copy:sv('<rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V6a2 2 0 0 1 2-2h8"/>'),move:sv('<path d="M4 12h12m-4-5 5 5-5 5M20 5v14"/>'),paste:sv('<rect x="6" y="5" width="12" height="16" rx="2"/><path d="M9 5a3 3 0 0 1 6 0M9 12h6M9 16h4"/>'),
+share:sv('<circle cx="6" cy="12" r="2.5"/><circle cx="18" cy="6" r="2.5"/><circle cx="18" cy="18" r="2.5"/><path d="m8.2 10.8 7.6-3.6M8.2 13.2l7.6 3.6"/>'),ren:sv('<path d="M4 7h16M12 7v13M8 20h8"/>'),trash:sv('<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/>'),
+plus:sv('<path d="M12 5v14M5 12h14"/>'),all:sv('<path d="m4 12 4 4 6-8M12 16l2 2 6-9"/>'),chev:sv('<path d="m9 6 6 6-6 6"/>'),in:sv('<path d="M5 12h12m-5-5 5 5-5 5"/>'),ck:sv('<path d="m5 12 5 5 9-10"/>'),
+fold:'<svg class="fi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>'};
+document.querySelectorAll('[data-i]').forEach(b=>b.insertAdjacentHTML('afterbegin',I[b.dataset.i]));
+
+/* ---------- phone bridge (or a tiny fake storage when opened in a desktop browser) ---------- */
+let N=window.N;
+if(!N){const T={'Download':{'invoice march.pdf':1,'trip-photo.jpg':1,'setup.zip':1,'Trip Photos':{'IMG_001.jpg':1,'IMG_002.jpg':1}},'Documents':{'notes.txt':1,'resume.docx':1,'Projects':{'plan.md':1}},'Movies':{'clip-001.mp4':1},'DCIM':{'Camera':{'a.jpg':1}}};
+ const at=p=>p.split('/').filter(Boolean).reduce((o,k)=>o&&o[k],T)||(p===''?T:null);
+ N={ready(){},close(){fm.bye()},open(p){return'1'},
+  ls(p){const o=at(p);return JSON.stringify(o&&typeof o==='object'?Object.keys(o).map(n=>({n,d:+(typeof o[n]==='object')})):[])},
+  search(p,q){const r=[],w=(o,b)=>Object.keys(o).forEach(n=>{const f=b?b+'/'+n:n;if(n.toLowerCase().includes(q.toLowerCase()))r.push({p:f,d:+(typeof o[n]==='object')});if(typeof o[n]==='object')w(o[n],f)});w(at(p)||T,p);return JSON.stringify(r)},
+  goto(t){const p=t.replace(/^phone\/?/i,'').replace(/\/$/,''),o=at(p);return JSON.stringify(o?{ok:1,p,d:+(typeof o==='object')}:{ok:0,msg:'No such folder'})},
+  act(j){const a=JSON.parse(j);return JSON.stringify({ok:1,msg:'Preview only: '+a.op})}}}
+const nat=(m,...a)=>{try{const r=N[m](...a);return typeof r==='string'&&/^[\[{]/.test(r)?JSON.parse(r):r}catch(e){return null}};
+
+/* ---------- state ---------- */
+let cwd='',open=new Set(),sel=new Set(),edit=false,clip=null,hi=new Set(),searchOn=false,pinned=null,tT,cache=new Map(),dark=false,busyN=0;
+const norm=p=>String(p||'').replace(/^\/+|\/+$/g,'').replace(/\/+/g,'/');
+const dn=p=>p.includes('/')?p.slice(0,p.lastIndexOf('/')):'',bn=p=>p.slice(p.lastIndexOf('/')+1);
+const under=(b,p)=>b===''?p!=='':p.startsWith(b+'/');
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const ext=n=>{const i=n.lastIndexOf('.');return i>0?n.slice(i+1).toLowerCase():''};
+const disp=p=>'Phone'+(p?'/'+p:'');
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+function kids(p){if(!cache.has(p))cache.set(p,nat('ls',p)||[]);return cache.get(p)}
+const sorted=c=>[...c].sort((a,b)=>(a.d===b.d?0:a.d?-1:1)||a.n.localeCompare(b.n,undefined,{numeric:true,sensitivity:'base'}));
+const join=(d,n)=>d?d+'/'+n:n;
+
+/* ---------- look: follows Settings > Overlay (background, radius, outline) and the accent ---------- */
+const lum=h=>{const m=/^#?([0-9a-f]{6})$/i.exec(h||'');if(!m)return .5;const n=parseInt(m[1],16);return(.2126*(n>>16&255)+.7152*(n>>8&255)+.0722*(n&255))/255};
+const rgba=(h,a)=>{const n=parseInt(h.slice(1),16);return`rgba(${n>>16&255},${n>>8&255},${n&255},${a})`};
+const GR={code:['kt','java','py','js','ts','json','xml','html','css','h','m','c','cpp','sh','yml','yaml','gradle','plist','pch','swift'],img:['png','jpg','jpeg','gif','webp','heic','bmp','svg'],vid:['mp4','mkv','mov','webm','avi','3gp'],aud:['mp3','m4a','wav','aac','ogg','flac','opus'],doc:['pdf','txt','md','doc','docx','xls','xlsx','ppt','pptx','csv','rtf'],arc:['zip','rar','7z','tar','gz','apk']};
+const TINT={code:[265,'#a78bfa','#7c3aed'],img:[199,'#38bdf8','#0284c7'],vid:[350,'#fb7185','#e11d48'],aud:[320,'#f472b6','#db2777'],doc:[42,'#fbbf24','#b45309'],arc:[160,'#34d399','#047857']};
+const grp=e=>Object.keys(GR).find(k=>GR[k].includes(e));
+function theme(o){o=o||{};const bg=/^#[0-9a-f]{6}$/i.test(o.bg)?o.bg:'#FFFFFF';dark=lum(bg)<.5;
+ const ink=dark?'#F2F4F8':'#111827';let ac=/^#[0-9a-f]{6}$/i.test(o.accent)?o.accent:ink;
+ if(Math.abs(lum(ac)-lum(bg))<.22)ac=ink;      // an accent that disappears on this background falls back to the text colour
+ const s=document.documentElement.style,op=Math.max(.6,Math.min(1,(o.opacity||96)/100));
+ s.setProperty('--bg',bg);s.setProperty('--ink',ink);s.setProperty('--mu',rgba(ink,.55));s.setProperty('--ln',rgba(ink,.1));s.setProperty('--cd',rgba(ink,.06));
+ s.setProperty('--ac',ac);s.setProperty('--acs',rgba(ac,dark?.2:.13));s.setProperty('--r',(o.radius==null?20:o.radius)+'px');s.setProperty('--bgc',rgba(bg,op));
+ s.setProperty('--fs',(o.text||14.5)+'px');B.classList.toggle('outline',!!o.outline);
+ for(const k in TINT)s.setProperty('--t-'+k,TINT[k][dark?1:2]);render()}
+const badge=n=>{const e=ext(n),g=grp(e);return`<i class="ft" style="--c:${g?`var(--t-${g})`:'var(--mu)'}">${esc((e||'•').slice(0,4))}</i>`};
+
+/* ---------- drawing ---------- */
+function row(p,n,d,depth,hl,sub){
+ const ms=new RegExp('('+hl.map(w=>w.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')).join('|')+')','ig');
+ const nm=hl.length?esc(n).replace(ms,'<mark>$1</mark>'):esc(n);
+ return`<li class="r${sel.has(p)?' on':''}${hi.has(p)?' new':''}" data-p="${esc(p)}" data-d="${d?1:0}" style="padding-left:${8+depth*16}px">`+
+ (edit?`<b class="ck">${sel.has(p)?I.ck:''}</b>`:'')+
+ (d?`<span class="cv${open.has(p)?' o':''}">${I.chev}</span>${I.fold}`:`<span class="cv"></span>${badge(n)}`)+
+ `<span class="nm">${nm}${sub?`<small>${esc(disp(dn(p)))}</small>`:''}</span>`+
+ (d&&!edit?`<button class="go" data-go aria-label="Open folder">${I.in}</button>`:'')+'</li>'}
+function list(){ // what is on screen, in order: [path,name,isDir,depth,highlightWords,showFolder]
+ const out=[],qv=$('#q').value.trim();
+ if(pinned)return pinned.items.map(x=>[x.p,bn(x.p),x.d,0,[],true]);
+ if(searchOn&&qv){const w=qv.split(/\s+/).filter(Boolean);return(nat('search',cwd,qv)||[]).map(x=>[norm(x.p),bn(norm(x.p)),!!x.d,0,w,true])}
+ (function rec(p,d){sorted(kids(p)).forEach(k=>{const q=join(p,k.n);out.push([q,k.n,!!k.d,d,[],false]);if(k.d&&open.has(q))rec(q,d+1)})})(cwd,0);
+ return out}
+function render(focus){
+ const L=$('#tree'),st=L.scrollTop,rows=list(),qv=$('#q').value.trim();
+ L.innerHTML=rows.map(r=>row(...r)).join('')||`<li class="empty">${pinned?'Nothing found':searchOn&&qv?'Nothing matches “'+esc(qv)+'”':'Empty folder'}</li>`;L.scrollTop=st;
+ if(!searchOn||!qv)$('#addr').value!==undefined&&document.activeElement!==$('#addr')&&($('#addr').value=disp(sel.size===1?[...sel][0]:cwd));
+ $('#tools').hidden=!edit;$('#be').classList.toggle('on',edit);$('#bs').classList.toggle('on',searchOn);
+ $('#sbar').hidden=!searchOn||!!pinned;$('#pin').hidden=!pinned;if(pinned)$('#pin span').textContent=pinned.title;
+ $('#n').textContent=sel.size?sel.size:'';
+ const T=a=>$(`#tools [data-a=${a}]`);['copy','move','share','ren','del'].forEach(a=>T(a).disabled=!sel.size);T('paste').disabled=!clip;
+ const cb=$('#clip');cb.hidden=!clip;if(clip)cb.firstElementChild.textContent=(clip.mode==='move'?'Moving ':'Copying ')+clip.paths.length+(clip.paths.length>1?' items':' item');
+ if(focus){const el=L.querySelector(`[data-p="${CSS.escape(focus)}"]`);el&&el.scrollIntoView({block:'nearest',behavior:'smooth'})}
+ clearTimeout(render.t);render.t=setTimeout(()=>{if(hi.size){hi.clear();L.querySelectorAll('.new').forEach(e=>e.classList.remove('new'))}},2500);tellHere()}
+function toast(msg,act,fn){const t=$('#toast');t.innerHTML=`<span>${esc(msg)}</span>`+(act?`<button>${act}</button>`:'');t.hidden=false;if(act)t.lastChild.onclick=()=>{fn();t.hidden=true};clearTimeout(tT);tT=setTimeout(()=>t.hidden=true,act?5000:2600)}
+function dlg(html,wire){$('#card').innerHTML=html;$('#dl').hidden=false;wire($('#card'));const i=$('#card input');if(i)setTimeout(()=>{i.focus();i.select()},30)}
+const closeDlg=()=>$('#dl').hidden=true;
+$('#dl').onclick=e=>{if(e.target.id==='dl')closeDlg()};
+
+/* ---------- navigation ---------- */
+function reveal(dir){ // make folder `dir` visible: expand toward it when it is inside what we show, otherwise jump there
+ dir=norm(dir);pinned=null;
+ if(dir===cwd||under(cwd,dir)){for(let x=dir;x!==cwd&&x;x=dn(x))open.add(x)}else{cwd=dir}
+ if(searchOn)closeSearch(true)}
+let lastHere=null;function tellHere(){if(cwd!==lastHere){lastHere=cwd;nat('here',cwd)}} // the phone must know which folder is on screen, so "create folder x" lands here
+function nav(p){cwd=norm(p);sel.clear();pinned=null;if(searchOn)closeSearch(true);render()}
+function bust(...ps){ps.forEach(p=>cache.delete(norm(p)))}
+function openSearch(v){searchOn=true;pinned=null;$('#sbar').hidden=false;$('#q').value=v||'';render();if(!v)$('#q').focus()}
+function closeSearch(quiet){searchOn=false;$('#q').value='';quiet||render()}
+function goPath(v){const r=nat('goto',v.trim());if(!r||!r.ok){toast(r&&r.msg||'No such place');return render()}
+ const p=norm(r.p);if(r.d)nav(p);else{hi.add(p);reveal(dn(p));render(p)}}
+
+/* ---------- live events from the phone ---------- */
+const NAMES={mkdir:'Created folder',create:'Created',write:'Saved',rename:'Renamed to',move:'Moved',copy:'Copied',delete:'Deleted',restore:'Restored',zip:'Zipped to',unzip:'Unzipped to'};
+const Q=[];let pumping=false;
+async function pump(){if(pumping)return;pumping=true;while(Q.length){const e=Q.shift();try{await handle(e)}catch(x){}await sleep(Q.length>6?40:150)}pumping=false}
+async function handle(e){
+ const k=e.kind,p=norm(e.path),f=norm(e.from);
+ if(k==='refresh'){cache.clear();return render()}
+ if(k==='busy'){busyN=Math.max(0,busyN+(e.on?1:-1));B.classList.toggle('work',busyN>0);return}
+ if(k==='nav'&&e.go&&e.dir){bust(e.path);hi.clear();nav(p);return}   // a voice "go to": that folder becomes the one shown
+ if(k==='nav'){bust(e.path);reveal(e.dir?p:dn(p)||'');(e.hi||[]).forEach(h=>hi.add(norm(h)));sel.clear();return render(e.hi&&e.hi[0]&&norm(e.hi[0]))}
+ if(k==='results'){pinned={title:e.title,items:(e.paths||[]).map(x=>({p:norm(x.p||x),d:!!x.d}))};searchOn=false;$('#q').value='';return render()}
+ bust(dn(p),p,f&&dn(f));
+ if(k==='delete'){reveal(dn(p));render();const el=$('#tree').querySelector(`[data-p="${CSS.escape(p)}"]`);if(el){el.classList.add('out');await sleep(230)}
+  open.delete(p);sel.delete(p);bust(dn(p));render();return toast('Deleted '+bn(p))}
+ reveal(dn(p));if(k==='mkdir')open.add(p);hi.add(p);sel.delete(p);render(p);
+ toast((NAMES[k]||'Updated')+' '+(k==='move'||k==='copy'?bn(p)+' → '+(dn(p)?bn(dn(p)):'Phone'):bn(p)))}
+const evq=(k,d)=>{Q.push(Object.assign({kind:k},d||{}));pump()};
+
+/* ---------- actions the user can take by hand (they go through the same phone code, so they animate the same way) ---------- */
+const act=async o=>{await sleep(16);const r=nat('act',JSON.stringify(o))||{ok:false,msg:'Could not reach the phone'};if(!r.ok)toast(r.msg||'Failed');return r};
+const picked=()=>[...sel];
+function targetFolder(){const p=picked();if(p.length===1){const d=document.querySelector(`[data-p="${CSS.escape(p[0])}"]`);return d&&d.dataset.d==='1'?p[0]:dn(p[0])}return cwd}
+function setClip(mode){if(!sel.size)return;clip={mode,paths:picked()};sel.clear();render();toast((mode==='move'?'Moving ':'Copying ')+clip.paths.length+'. Open a folder and paste.')}
+async function pasteClip(){if(!clip)return;const c=clip,to=targetFolder();clip=null;sel.clear();render();await act({op:c.mode,paths:c.paths,to})}
+const A={
+ close(){nat('close')},
+ up(){if(pinned){pinned=null;return render()}cwd?nav(dn(cwd)):toast('Already at the top')},
+ search(){searchOn?closeSearch():openSearch()},unpin(){pinned=null;render()},
+ edit(){edit=!edit;if(!edit){sel.clear();clip=null}render()},
+ all(){const vis=[...$('#tree').querySelectorAll('.r')].map(r=>r.dataset.p);vis.every(i=>sel.has(i))?sel.clear():vis.forEach(i=>sel.add(i));render()},
+ copy(){setClip('copy')},move(){setClip('move')},paste:pasteClip,cancel(){clip=null;render()},
+ share(){if(sel.size)act({op:'share',paths:picked()})},
+ del(){const n=picked();if(!n.length)return;sel.clear();act({op:'delete',paths:n}).then(r=>r.ok&&toast('Deleted '+(n.length>1?n.length+' items':bn(n[0])),'Undo',()=>act({op:'undo',n:n.length})))},
+ ren(){const n=picked();if(!n.length)return;
+  if(n.length===1){const o=n[0];dlg(`<h2>Rename</h2><p>${esc(disp(o))}</p><input value="${esc(bn(o))}" aria-label="New name" autocapitalize="off"><div class="btns"><button class="btn" id="c">Cancel</button><button class="btn pri" id="k">Rename</button></div>`,d=>{const i=d.querySelector('input'),go=()=>{closeDlg();act({op:'rename',path:o,name:i.value.trim()})};d.querySelector('#c').onclick=closeDlg;d.querySelector('#k').onclick=go;i.onkeydown=e=>e.key==='Enter'&&go();setTimeout(()=>{const x=bn(o).lastIndexOf('.');i.setSelectionRange(0,x>0?x:bn(o).length)},50)})}
+  else dlg(`<h2>Rename ${n.length} items</h2><p>Use {n} for the number. Extensions are kept.</p><input value="item-{n}" aria-label="Name pattern" autocapitalize="off"><div class="btns"><button class="btn" id="c">Cancel</button><button class="btn pri" id="k">Rename all</button></div>`,d=>{
+   const i=d.querySelector('input');d.querySelector('#c').onclick=closeDlg;d.querySelector('#k').onclick=async()=>{closeDlg();const pat=i.value;let k=1;for(const p of n){let nm=pat.includes('{n}')?pat.replace('{n}',k):pat+' '+k;const e=ext(bn(p));if(e&&!/\.[^.\s]+$/.test(nm))nm+='.'+e;await act({op:'rename',path:p,name:nm});k++}}})},
+ add(){const base=targetFolder();dlg(`<h2>New in ${esc(base?bn(base):'Phone')}</h2><p>A name with an extension is a file, anything else a folder. Use “/” for nested: notes/todo.txt</p><input placeholder="name or path/to/file.txt" aria-label="Name" autocapitalize="off"><div class="btns"><button class="btn" id="c">Cancel</button><button class="btn pri" id="k">Create</button></div>`,d=>{
+  const i=d.querySelector('input'),go=()=>{if(!i.value.trim())return;closeDlg();act({op:'new',dir:base,path:i.value.trim()})};d.querySelector('#c').onclick=closeDlg;d.querySelector('#k').onclick=go;i.onkeydown=e=>e.key==='Enter'&&go()})}
+};
+document.addEventListener('click',e=>{
+ if(e.target.id==='bd'){A.close();return}
+ const a=e.target.closest('[data-a]');if(a){A[a.dataset.a]();return}
+ const r=e.target.closest('.r');if(!r)return;if(r.dataset.lp){delete r.dataset.lp;return}
+ const p=r.dataset.p,d=r.dataset.d==='1';
+ if(e.target.closest('[data-go]')){nav(p);return}
+ if(edit){sel.has(p)?sel.delete(p):sel.add(p);render();return}
+ if(d){if(searchOn||pinned){nav(p);return}open.has(p)?open.delete(p):open.add(p);render()}else{hi.add(p);render(p);nat('open',p)}});
+// press and hold a row to start selecting
+let lpT;document.addEventListener('pointerdown',e=>{const r=e.target.closest('.r');if(!r)return;lpT=setTimeout(()=>{r.dataset.lp=1;edit=true;sel.add(r.dataset.p);render();navigator.vibrate&&navigator.vibrate(8)},520)});
+['pointerup','pointercancel','pointermove'].forEach(t=>document.addEventListener(t,()=>clearTimeout(lpT),{passive:true}));
+$('#q').oninput=()=>{clearTimeout($('#q').t);$('#q').t=setTimeout(render,120)};
+$('#addr').onkeydown=e=>{if(e.key==='Enter'){e.target.blur();goPath(e.target.value)}};$('#addr').onfocus=e=>e.target.select();$('#addr').onblur=()=>render();
+document.onkeydown=e=>{if(e.key==='Escape')$('#dl').hidden?A.close():closeDlg()};
+
+/* ---------- called by the phone ---------- */
+window.fm={
+ init(o){o=o||{};theme(o.theme);cwd=norm(o.path);open.clear();sel.clear();cache.clear();pinned=null;render()},
+ theme,
+ ev(name,d){d=d||{};if(name==='op')evq(d.kind,d);else evq(name,d)},
+ bye(){B.classList.add('bye')},
+ // for tests and for typing in the browser console while editing the look
+ _state:()=>({cwd,open:[...open],sel:[...sel],pinned:!!pinned,busy:busyN})
+};
+render();nat('ready');
+})();
+</script></body></html>
